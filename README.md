@@ -26,12 +26,10 @@ Access the onboarding page at `http://<server-ip>`
 
 ## Client Setup
 
-1. Open the web interface at `http://<server-ip>`
+1. Open the web interface at `http://<server-ip>`, or scan the QR code
 2. Copy the ID Server, Relay Server, and Key values
 3. In RustDesk client: **Settings → Network → ID/Relay server**
 4. Paste the values and save
-
-Or scan the QR code to get all configuration details at once.
 
 ## Configuration
 
