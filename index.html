@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>RustDesk Self-Hosted (LAN)</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.04);
+      --border: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+      --brand: #6ae4ff;
+      --brand2: #7c5cff;
+      --ok: #2ee59d;
+      --warn: #ffcf5a;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    /* Light-mode fallback (if user forces light color-scheme) */
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg: #f6f8ff;
+        --panel: rgba(0,0,0,.03);
+        --panel2: rgba(0,0,0,.02);
+        --border: rgba(0,0,0,.10);
+        --text: rgba(0,0,0,.86);
+        --muted: rgba(0,0,0,.60);
+        --shadow: 0 10px 30px rgba(20,30,70,.12);
+      }
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height: 100%; }
+    body {
+       font-family: var(--sans);
+       background: var(--bg);
+       overflow-x: hidden;
+    }
+
+    body::before{
+      content:"";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(1000px 600px at 10% 5%, rgba(124,92,255,.24), transparent 55%),
+        radial-gradient(900px 560px at 95% 12%, rgba(106,228,255,.18), transparent 60%),
+        radial-gradient(900px 700px at 50% 110%, rgba(46,229,157,.10), transparent 60%),
+        var(--bg);
+      transform: translateZ(0);
+      will-change: transform;
+    }
+
+    a{ color: inherit; text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    .wrap{ max-width: 980px; margin: 0 auto; padding: 28px 18px 56px; }
+
+    header{
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .brand{
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo{
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--brand2), var(--brand));
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .logo::after{
+      content: "";
+      position: absolute;
+      inset: -20px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), transparent 40%);
+      transform: rotate(18deg);
+    }
+
+    h1{
+      margin: 0;
+      font-size: clamp(22px, 2.6vw, 30px);
+      letter-spacing: .2px;
+    }
+
+    .subtitle{
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions{ display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .btn{
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--panel), var(--panel2));
+      padding: 10px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn.primary{
+      border-color: rgba(106,228,255,.35);
+      background: linear-gradient(180deg, rgba(106,228,255,.14), rgba(124,92,255,.10));
+    }
+
+    .badge{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,207,90,.35);
+      background: rgba(255,207,90,.10);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+    }
+    .badge .dot{
+      width: 10px; height: 10px; border-radius: 999px;
+      background: var(--warn);
+      box-shadow: 0 0 0 4px rgba(255,207,90,.18);
+    }
+
+    main{ display: grid; grid-template-columns: 1.3fr .7fr; gap: 14px; }
+    @media (max-width: 900px){
+      main{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--panel), var(--panel2));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card header{
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h2{
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: .2px;
+    }
+
+    .card .content{ padding: 14px 16px 16px; }
+
+    .grid2{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px){ .grid2{ grid-template-columns: 1fr; } }
+
+    .field{
+      border: 1px dashed rgba(255,255,255,.22);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(0,0,0,.12);
+    }
+    @media (prefers-color-scheme: light){
+      .field{ background: rgba(255,255,255,.55); }
+    }
+
+    .field label{ display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+
+    .copyrow{ display: flex; gap: 8px; align-items: center; }
+    .copyrow code{
+      flex: 1;
+      display: block;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+      overflow-x: auto;
+      background: rgba(0,0,0,.12);
+    }
+    @media (prefers-color-scheme: light){
+      .copyrow code{ background: rgba(255,255,255,.7); }
+    }
+
+    .mini{
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.12);
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+      transition: border-color .15s ease, box-shadow .15s ease, transform .06s ease;
+    }
+    .mini:active{ transform: translateY(1px); }
+    .mini.ok{
+      border-color: rgba(46,229,157,.75);
+      box-shadow: 0 0 0 4px rgba(46,229,157,.18);
+    }
+    .mini.warn{
+      border-color: rgba(255,207,90,.75);
+      box-shadow: 0 0 0 4px rgba(255,207,90,.18);
+    }
+    .mini.bad{
+      border-color: rgba(255,105,135,.75);
+      box-shadow: 0 0 0 4px rgba(255,105,135,.18);
+    }
+    @media (prefers-color-scheme: light){
+      .mini{ background: rgba(255,255,255,.7); }
+    }
+
+    .hint{ margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+    .qrWrap{
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.92);
+    }
+    .qrWrap img{ width: 100%; max-width: 340px; height: auto; image-rendering: pixelated; }
+
+    .monoBlock{
+      font-family: var(--mono);
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(0,0,0,.12);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    @media (prefers-color-scheme: light){
+      .monoBlock{ background: rgba(255,255,255,.7); }
+    }
+
+    .stepList{
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .stepList li{ margin: 8px 0; }
+
+    footer{
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.78);
+      color: rgba(255,255,255,.95);
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show{ opacity: 1; transform: translateX(-50%) translateY(-4px); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>RustDesk Self-Hosted <span style="opacity:.75">(LAN)</span></h1>
+          <div class="subtitle">Quick onboarding page for your internal RustDesk server.</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="badge" title="Intended scope">
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>LAN only</span>
+        </div>
+        <a class="btn" href="/site/config.txt">Open config.txt</a>
+        <a class="btn primary" href="/id_ed25519.pub">Public key</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <header>
+          <h2>Client settings</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="copyAll">Copy all</button>
+            <a class="btn" href="https://rustdesk.com/" target="_blank" rel="noreferrer">Download client</a>
+            <a class="btn" href="https://github.com/rustdesk/rustdesk/releases" target="_blank" rel="noreferrer">Releases</a>
+          </div>
+        </header>
+        <div class="content">
+          <div class="grid2">
+            <div class="field">
+              <label>ID Server</label>
+              <div class="copyrow">
+                <code id="idServer">(loading…)</code>
+                <button class="mini" data-copy="#idServer">Copy</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Relay Server</label>
+              <div class="copyrow">
+                <code id="relayServer">(loading…)</code>
+                <button class="mini" data-copy="#relayServer">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>Server public key</label>
+            <div class="copyrow">
+              <code id="pubKey">(loading…)</code>
+              <button class="mini" data-copy="#pubKey">Copy</button>
+            </div>
+            <div class="hint">In RustDesk: <b>Settings → Network → ID/Relay server</b>. Paste the key, then set the server addresses.</div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>Quick steps</label>
+            <ol class="stepList">
+              <li>Install RustDesk on the device.</li>
+              <li>Open <b>Settings → Network → ID/Relay server</b>.</li>
+              <li>Set <b>ID Server</b> and (optionally) <b>Relay Server</b> from above.</li>
+              <li>Paste the <b>Key</b> exactly as shown.</li>
+              <li>Save and connect.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <header>
+          <h2>QR</h2>
+          <a class="btn" href="/site/qr.svg">Open QR</a>
+        </header>
+        <div class="content">
+          <div class="qrWrap">
+            <img src="/site/qr.svg" alt="RustDesk config QR" />
+          </div>
+          <div class="hint">Scan to quickly access this page from a mobile device.</div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>Config (preview)</label>
+            <div class="monoBlock" id="cfgPreview">(loading…)</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div>Tip: keep this page behind LAN/VPN. Never expose <code>id_ed25519</code> (private key).</div>
+      <div style="opacity:.85">Generated from <code>/site/config.txt</code> + <code>/id_ed25519.pub</code></div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const toast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1400);
+    };
+
+    function pulseButton(btn, state, label){
+      if (!btn) return;
+      // clear old state
+      btn.classList.remove('ok','warn','bad');
+      if (state) btn.classList.add(state);
+
+      const original = btn.dataset.originalText || btn.textContent;
+      btn.dataset.originalText = original;
+      if (label) btn.textContent = label;
+
+      setTimeout(() => {
+        btn.classList.remove('ok','warn','bad');
+        btn.textContent = original;
+      }, 900);
+    }
+
+    async function copyText(text){
+      // Returns true/false for UI feedback
+      // Modern clipboard API (works on HTTPS or localhost)
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // fall through
+        }
+      }
+      // Fallback for HTTP / LAN pages
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      try {
+        const ok = document.execCommand('copy');
+        return !!ok;
+      } catch {
+        return false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    async function load(){
+      // Load config.txt generated by your container
+      let cfg = '';
+      try {
+        cfg = await (await fetch('/site/config.txt', { cache: 'no-store' })).text();
+      } catch(e) {
+        cfg = '';
+      }
+
+      // Load pub key (raw)
+      let key = '';
+      try {
+        key = (await (await fetch('/id_ed25519.pub', { cache: 'no-store' })).text()).trim();
+      } catch(e) {
+        key = '';
+      }
+
+      // Parse config fields (best-effort)
+      const idMatch = cfg.match(/^ID Server:\s*(.+)$/m);
+      const relayMatch = cfg.match(/^Relay Server:\s*(.+)$/m);
+
+      const idServer = (idMatch?.[1] || '(missing config.txt)').trim();
+      const relayServer = (relayMatch?.[1] || '(missing config.txt)').trim();
+
+      document.getElementById('idServer').textContent = idServer;
+      document.getElementById('relayServer').textContent = relayServer;
+      document.getElementById('pubKey').textContent = key || '(missing id_ed25519.pub)';
+      document.getElementById('cfgPreview').textContent = cfg ? cfg.trim() : '(missing /site/config.txt — run pubkey_gen)';
+
+      // Wire up copy buttons
+      document.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sel = btn.getAttribute('data-copy');
+          const text = document.querySelector(sel)?.textContent?.trim() || '';
+          if (!text || text.startsWith('(')) {
+            pulseButton(btn, 'warn', 'Empty');
+            return;
+          }
+          const ok = await copyText(text);
+          pulseButton(btn, ok ? 'ok' : 'bad', ok ? 'Copied' : 'Failed');
+        });
+      });
+
+      document.getElementById('copyAll').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const blob = [
+          `ID Server: ${idServer}`,
+          `Relay Server: ${relayServer}`,
+          `Key: ${key}`
+        ].join('\n');
+        const ok = await copyText(blob);
+        pulseButton(btn, ok ? 'ok' : 'bad', ok ? 'Copied' : 'Failed');
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

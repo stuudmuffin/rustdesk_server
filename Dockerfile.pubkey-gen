@@ -1,0 +1,6 @@
+FROM python:3.12-alpine
+
+# iproute2 for `ip`, segno for QR (pure python, no Pillow/gcc)
+RUN apk add --no-cache iproute2 && pip install --no-cache-dir segno
+
+ENTRYPOINT ["/bin/sh", "/pubkey_gen.sh"]
